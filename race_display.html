@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini-Car Race Timer Display</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            color: rgba(255,255,255,0.9);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .current-race {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .current-race h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .race-time {
+            font-size: 4em;
+            font-weight: bold;
+            color: #764ba2;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .race-number {
+            color: #666;
+            font-size: 1.2em;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .stat-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #764ba2;
+            font-family: 'Courier New', monospace;
+        }
+
+        .race-history {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .race-history h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .fastest {
+            background: #d4edda !important;
+            font-weight: bold;
+        }
+
+        .refresh-info {
+            color: rgba(255,255,255,0.8);
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            color: white;
+            text-align: center;
+            font-size: 1.2em;
+            padding: 50px;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .live-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background: #28a745;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏎️ Mini-Car Race Timer 🏁</h1>
+        <div class="subtitle">
+            <span class="live-indicator"></span>
+            Live Race Results
+        </div>
+
+        <div class="current-race" id="currentRace">
+            <h2>Latest Race</h2>
+            <div class="race-number" id="latestRaceNumber">Waiting for first race...</div>
+            <div class="race-time" id="latestRaceTime">--:---</div>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <h3>Total Races</h3>
+                <div class="stat-value" id="totalRaces">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Fastest Time</h3>
+                <div class="stat-value" id="fastestTime">--:---</div>
+            </div>
+            <div class="stat-card">
+                <h3>Average Time</h3>
+                <div class="stat-value" id="avgTime">--:---</div>
+            </div>
+        </div>
+
+        <div class="race-history">
+            <h2>Race History</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Race #</th>
+                        <th>Time (seconds)</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody id="raceTableBody">
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #999;">No races yet</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="refresh-info">
+            Auto-refreshing every 3 seconds
+        </div>
+    </div>
+
+    <script>
+        // IMPORTANT: Replace this with your Google Sheets Published URL
+        // Instructions in setup guide
+        const SHEET_URL = https://docs.google.com/spreadsheets/d/e/2PACX-1vQY2ipCiPU7zw78B7O3z__ERAz2NpUyF5kkrcf_Uj54NlXu2yEM8sKPqLVd2bVUDgE2XGHDwyPjsihz/pubhtml;
+
+        let allRaces = [];
+
+        async function fetchRaceData() {
+            try {
+                const response = await fetch(SHEET_URL);
+                const text = await response.text();
+                
+                // Parse CSV data
+                const rows = text.trim().split('\n');
+                allRaces = [];
+                
+                // Skip header row
+                for (let i = 1; i < rows.length; i++) {
+                    const cols = rows[i].split(',');
+                    if (cols.length >= 3 && cols[1] && cols[2]) {
+                        allRaces.push({
+                            timestamp: cols[0],
+                            raceNumber: cols[1],
+                            time: parseFloat(cols[2])
+                        });
+                    }
+                }
+                
+                updateDisplay();
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                document.getElementById('latestRaceNumber').textContent = 'Error loading data';
+            }
+        }
+
+        function updateDisplay() {
+            if (allRaces.length === 0) {
+                return;
+            }
+
+            // Latest race
+            const latest = allRaces[allRaces.length - 1];
+            document.getElementById('latestRaceNumber').textContent = `Race #${latest.raceNumber}`;
+            document.getElementById('latestRaceTime').textContent = latest.time.toFixed(3) + 's';
+
+            // Statistics
+            const times = allRaces.map(r => r.time);
+            const fastest = Math.min(...times);
+            const average = times.reduce((a, b) => a + b, 0) / times.length;
+
+            document.getElementById('totalRaces').textContent = allRaces.length;
+            document.getElementById('fastestTime').textContent = fastest.toFixed(3) + 's';
+            document.getElementById('avgTime').textContent = average.toFixed(3) + 's';
+
+            // Update table
+            const tbody = document.getElementById('raceTableBody');
+            tbody.innerHTML = '';
+            
+            // Show races in reverse order (newest first)
+            for (let i = allRaces.length - 1; i >= 0; i--) {
+                const race = allRaces[i];
+                const row = document.createElement('tr');
+                
+                // Highlight fastest race
+                if (race.time === fastest) {
+                    row.classList.add('fastest');
+                }
+                
+                row.innerHTML = `
+                    <td>Race #${race.raceNumber}</td>
+                    <td><strong>${race.time.toFixed(3)}s</strong></td>
+                    <td>${new Date(race.timestamp).toLocaleString()}</td>
+                `;
+                tbody.appendChild(row);
+            }
+        }
+
+        // Initial load
+        fetchRaceData();
+
+        // Auto-refresh every 3 seconds
+        setInterval(fetchRaceData, 3000);
+    </script>
+</body>
+</html>
